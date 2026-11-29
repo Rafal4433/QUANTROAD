@@ -4,6 +4,7 @@ const NAV = [
   { id:'home',       label:'Wpisy',     href:'index.html' },
   { id:'strategies', label:'Strategie', href:'strategie.html', mobileHidden:true },
   { id:'tools',      label:'Symulator GEM', href:'gem.html' },
+  { id:'belka',      label:'Kalkulator Belki', href:'kalkulator-belki.html', mobileHidden:true },
 ];
 
 /* ── Contact Modal ─────────────────────────────────────────── */
@@ -315,6 +316,7 @@ function QRFooter() {
             <a className="hover:text-[var(--ink)]" href="artykuly.html">Wpisy</a>
             <a className="hover:text-[var(--ink)]" href="strategie.html">Strategie</a>
             <a className="hover:text-[var(--ink)]" href="gem.html">Symulator GEM</a>
+            <a className="hover:text-[var(--ink)]" href="kalkulator-belki.html">Kalkulator Belki</a>
             <button type="button" onClick={() => setContactOpen(true)} className="hover:text-[var(--ink)]">Kontakt</button>
           </div>
         </div>

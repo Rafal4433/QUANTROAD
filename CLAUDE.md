@@ -24,6 +24,9 @@ i bezpiecznymi z modelem podatku Belki 19%.
 ```
 gem/
 ├── index.html, gem.html, strategie.html, artykuly.html, sharpe-ratio.html
+├── kalkulator-belki.html   — kalkulator Belki i IKE (prosty model, nie silnik)
+├── ike-czy-zwykle-konto.html, strategia-gem-jak-dziala.html,
+│   gem-w-kryzysie-2008.html, klasyczny-gem-antonacciego.html — wpisy z liczbami z silnika
 ├── qr.css                  — tokeny, motywy i klasy wspólne (.k-*)
 ├── logo.svg                — logo Kwantyki (favicon)
 ├── historical_data.json    — dane miesięczne od 1998, format niżej
@@ -36,9 +39,11 @@ gem/
     ├── GEMExplainer.jsx    — nagłówek symulatora i GEMContext pod nim
     ├── QRLayout.jsx        — logo, nawigacja, przełącznik motywu, stopka, modale
     ├── QRData.jsx          — lista artykułów i strategii (bez wyników liczbowych)
+    ├── QRArticle.jsx       — układ wpisu, wykres liniowy SVG, useFrozenBacktests
     └── icons.jsx
 netlify/functions/subscribe.mjs
 scripts/fetch_data.py
+scripts/prerender.mjs       — zapisuje wyrenderowany #root do HTML (Playwright)
 ```
 
 `historical_data.json`: `[{ date: "YYYY-MM", usa, exus, nq, em, epol, brk, gld, btc, bonds, tlt, shy }]`.
@@ -83,6 +88,20 @@ python3 -m http.server 8791 --directory gem   # strony i symulator
 netlify dev                                   # gdy potrzebny jest /api/subscribe
 ```
 
+**Prerender (tekst w HTML):** każda strona ma `<div id="root"><!--prerender-->…<!--/prerender--></div>`.
+React przy starcie podmienia tę treść, ale wyszukiwarki i czytnicy bez JS widzą tekst od razu.
+Po każdej zmianie treści lub komponentów uruchom:
+```bash
+npm i --no-save --no-package-lock playwright && npx playwright install chromium
+node scripts/prerender.mjs            # albo: node scripts/prerender.mjs strona.html
+```
+Bez sieci do CDN ustaw `KW_CDN_DIR` (opis w nagłówku skryptu). Workflow danych robi prerender co miesiąc.
+Nie edytuj ręcznie treści między znacznikami prerender, zmieniaj JSX.
+
+**Liczby we wpisach** liczy `useFrozenBacktests(defs, until)` z `QRArticle.jsx` na danych uciętych do `until`
+(np. `'2026-10'`), więc nie zmieniają się po comiesięcznej aktualizacji danych. Silnik nie ma `endDate`,
+dlatego dane tniemy przed wywołaniem. Zdania, które zależą od wyniku, buduj z liczb, a nie na sztywno.
+
 **Aktualizacja danych:**
 ```bash
 pip install yfinance && python scripts/fetch_data.py
@@ -95,7 +114,8 @@ Normalnie robi to `.github/workflows/update-data.yml` 3. dnia miesiąca.
 3. `SimulatorControls.jsx` — dodaj kontrolkę (prosty panel w `GEMSimulator.jsx`
    ma tylko zestaw, kwoty, koszt transakcji i IKE; reszta idzie do zaawansowanych)
 
-**Nowa strona:** utwórz HTML w `gem/`, dodaj link do `NAV` w `QRLayout.jsx`.
+**Nowa strona:** utwórz HTML w `gem/` z `<div id="root"></div>`, dodaj link do `NAV` w `QRLayout.jsx`,
+adres do `sitemap.xml`, a potem uruchom prerender. Nowy wpis: dodaj go też do `articles` w `QRData.jsx`.
 
 **Nowy ticker:** `TICKERS` w `scripts/fetch_data.py`, lista `required` w workflow,
 `ALL_ASSETS` i `NAMES` w `gemEngine.js`, listy `RISKY` lub `SAFE` w `SimulatorControls.jsx`.
