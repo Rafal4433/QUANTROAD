@@ -45,12 +45,17 @@ body{ font-family: var(--f-body); -webkit-font-smoothing: antialiased; }
 .text-cost{ color: var(--cost-ink); }
 :focus-visible{ outline: 2px solid var(--ink); outline-offset: 3px; }
 ::selection{ background: var(--cost); color: #0E141C; }
-input[type=range]{ -webkit-appearance: none; appearance: none; height: 4px; background: var(--line-2); border-radius: 999px; }
-input[type=range]::-webkit-slider-thumb{ -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 999px; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--ink); cursor: grab; }
-input[type=range]::-moz-range-thumb{ width: 12px; height: 12px; border-radius: 999px; background: var(--ink); border: 3px solid var(--bg); cursor: grab; }
+/* suwak: tor 4 px, ale pole dotyku 32 px wysokości i kciuk 22 px (wygodny na telefonie) */
+input[type=range]{ -webkit-appearance: none; appearance: none; height: 32px; background: transparent; cursor: pointer; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track{ height: 4px; background: var(--line-2); border-radius: 999px; }
+input[type=range]::-moz-range-track{ height: 4px; background: var(--line-2); border-radius: 999px; }
+input[type=range]::-webkit-slider-thumb{ -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 999px; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--ink); cursor: grab; }
+input[type=range]::-moz-range-thumb{ width: 16px; height: 16px; border-radius: 999px; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--ink); cursor: grab; }
 input[type=range].cost::-webkit-slider-thumb{ background: var(--cost); box-shadow: 0 0 0 1px var(--cost-ink); }
+input[type=range].cost::-moz-range-thumb{ background: var(--cost); box-shadow: 0 0 0 1px var(--cost-ink); }
 input[type=range]:focus{ outline: none; }
 input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 0 0 3px var(--ink); }
+input[type=range]:focus-visible::-moz-range-thumb{ box-shadow: 0 0 0 3px var(--ink); }
 .hairline{ border-color: var(--line); }
 .hairline-2{ border-color: var(--line-2); }
 .focus-ring:focus-visible{ outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -79,7 +84,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 0 0 3px var
 .badge-sell{ color: var(--ink-dim); }
 .badge-pay{ background: var(--cost); border-color: var(--cost); color: #0E141C; }
 .badge-hold{ color: var(--ink-mute); }
-.tab{ position: relative; padding: 12px 0; color: var(--ink-mute); font-size: 14px; font-weight: 500; }
+.tab{ position: relative; padding: 13px 0; min-height: 44px; white-space: nowrap; flex: none; color: var(--ink-mute); font-size: 14px; font-weight: 500; }
 .tab.on{ color: var(--ink); }
 .tab.on::after{ content:""; position:absolute; left:0; right:0; bottom:-1px; height: 2px; background: var(--ink); }
 .dotted-row > * + *{ border-top: 1px solid var(--line); }
@@ -100,7 +105,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 0 0 3px var
 .k-link:hover{ border-color: var(--cost); }
 .k-input{ font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); border-radius: 2px; min-width: 0; }
 .k-nav a[aria-current="page"]{ color: var(--ink); box-shadow: inset 0 -2px 0 var(--cost); }
-.k-theme{ width:28px; height:28px; display:grid; place-items:center; border:0; background:none; color: var(--ink-mute); cursor:pointer; padding:0; }
+.k-theme{ width:40px; height:40px; margin-right:-8px; display:grid; place-items:center; border:0; background:none; color: var(--ink-mute); cursor:pointer; padding:0; }
 .k-theme:hover{ color: var(--ink); }
 .k-theme svg{ width:16px; height:16px; display:block; }
 .k-theme .i-sun{ display:none; }
@@ -110,9 +115,14 @@ input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow: 0 0 0 3px var
 .k-post{ display:grid; grid-template-columns: 104px minmax(0,1fr) auto; gap: 4px 20px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .k-post:hover .k-post-t{ text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px){ .k-post{ grid-template-columns: minmax(0,1fr); } }
-details.k-more > summary{ cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 14.5px; list-style-position: inside; }
+details.k-more > summary{ cursor: pointer; padding: 14px 20px; min-height: 48px; font-weight: 600; font-size: 14.5px; list-style-position: inside; }
 details.k-more[open] > summary{ border-bottom: 1px solid var(--line); }
 .k-preset{ text-align:left; border:1px solid var(--line); padding: 10px 12px; border-radius: 2px; display:grid; gap:1px; width:100%; cursor:pointer; background:none; }
 .k-preset:hover{ border-color: var(--ink); }
 .k-preset.on{ border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
 @media (prefers-reduced-motion: reduce){ *{ transition: none !important; animation: none !important; } }
+
+/* Kroki GEM: na telefonie zwinięte pod nagłówkiem, od 1024 px zawsze widoczne. */
+details.k-steps > summary{ cursor: pointer; font-weight: 600; font-size: 15px; padding: 12px 0; min-height: 44px; list-style-position: inside; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+details.k-steps[open] > summary{ margin-bottom: 12px; }
+@media (min-width: 1024px){ details.k-steps > summary{ display: none; } }

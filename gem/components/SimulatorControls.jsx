@@ -21,10 +21,10 @@ const SAFE = [
 
 function Section({ step, title, hint, children }) {
   return (
-    <section className="px-5 py-5 border-b hairline">
+    <section className="px-4 sm:px-5 py-5 border-b hairline">
       <header className="flex items-center gap-2 mb-4">
         {step && <span className="step-num active">{step}</span>}
-        <h3 className="text-[13px] font-medium tracking-[-0.01em]">{title}</h3>
+        <h3 className="text-[14px] font-semibold tracking-[-0.01em]">{title}</h3>
         {hint && <span className="ml-auto text-[13px] mono text-[var(--ink-faint)]">{hint}</span>}
       </header>
       {children}
@@ -34,10 +34,10 @@ function Section({ step, title, hint, children }) {
 
 function Chip({ on, onClick, ticker, sub }) {
   return (
-    <button onClick={onClick} className={`chip focus-ring justify-start w-full ${on ? 'on' : ''}`}>
-      <span className="chip-dot shrink-0"></span>
-      <span className="mono text-[13px] font-semibold">{ticker}</span>
-      <span className="text-[13px] text-[var(--ink-mute)] truncate">· {sub}</span>
+    <button type="button" onClick={onClick} aria-pressed={on}
+            className={`chip focus-ring w-full min-h-[44px] !flex-col !items-start !gap-0 text-left ${on ? 'on' : ''}`}>
+      <span className="mono text-[13px] font-semibold leading-tight">{ticker}</span>
+      <span className="text-[13px] text-[var(--ink-mute)] leading-tight">{sub}</span>
     </button>
   );
 }
@@ -45,9 +45,9 @@ function Chip({ on, onClick, ticker, sub }) {
 function Slider({ label, value, min, max, step = 1, suffix = '', onChange, hint }) {
   return (
     <label className="block">
-      <div className="flex items-baseline justify-between mb-2">
-        <span className="text-[13px] text-[var(--ink-dim)]">{label}</span>
-        <span className="mono text-[13px] tnum text-[var(--ink)]">{value}{suffix}</span>
+      <div className="flex items-baseline justify-between mb-1">
+        <span className="text-[14px] text-[var(--ink-dim)]">{label}</span>
+        <span className="mono text-[14px] tnum text-[var(--ink)]">{String(value).replace('.', ',')}{suffix}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value}
              onChange={e => onChange(+e.target.value)} className="w-full focus-ring" />
@@ -62,7 +62,7 @@ function NumInput({ label, value, onChange, suffix = 'PLN' }) {
       <div className="text-[13px] text-[var(--ink-dim)] mb-1.5">{label}</div>
       <div className="flex items-center gap-1 bg-[var(--bg-2)] border hairline rounded-sm px-3 py-2 focus-within:border-[var(--line-2)]">
         <input
-          type="text"
+          type="text" inputMode="numeric"
           value={value.toLocaleString('pl-PL')}
           onChange={e => onChange(+e.target.value.replace(/\D/g, '') || 0)}
           className="bg-transparent outline-none flex-1 mono text-[13px] tnum text-[var(--ink)]"
@@ -75,7 +75,7 @@ function NumInput({ label, value, onChange, suffix = 'PLN' }) {
 
 function Toggle({ on, onChange, label, desc }) {
   return (
-    <button onClick={() => onChange(!on)} className="w-full flex items-start gap-3 text-left focus-ring rounded-sm py-1">
+    <button type="button" onClick={() => onChange(!on)} aria-pressed={on} aria-label={label || undefined} className="w-full min-h-[44px] flex items-center gap-3 text-left focus-ring rounded-sm py-1">
       <span className={`toggle ${on ? 'on' : ''} mt-0.5 shrink-0`}></span>
       <span className="flex-1">
         <span className="block text-[13px] text-[var(--ink)]">{label}</span>
@@ -121,7 +121,7 @@ function SimulatorControls({ params, setParams, historicalData = [], advanced = 
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-2.5">
-                <span className="text-[13px] mono text-[var(--ink-mute)]">Aktywa ryzykowne</span>
+                <span className="text-[14px] text-[var(--ink-dim)]">Aktywa ryzykowne</span>
                 <span className="mono text-[13px] text-[var(--accent)]">{p.riskAssets.length}/{RISKY.length}</span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -134,7 +134,7 @@ function SimulatorControls({ params, setParams, historicalData = [], advanced = 
 
             <div>
               <div className="flex items-center justify-between mb-2.5">
-                <span className="text-[13px] mono text-[var(--ink-mute)]">Bezpieczna przystań</span>
+                <span className="text-[14px] text-[var(--ink-dim)]">Bezpieczna przystań</span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {SAFE.map(a => (
@@ -147,32 +147,32 @@ function SimulatorControls({ params, setParams, historicalData = [], advanced = 
         </Section>
 
         {/* Zakres analizy */}
-        <div className="px-5 py-4 border-b hairline">
-          <div className="text-[13px] mono text-[var(--ink-mute)] mb-3">Zakres analizy</div>
+        <div className="px-4 sm:px-5 py-4 border-b hairline">
+          <div className="text-[14px] font-semibold mb-3">Zakres lat</div>
           <div className="flex items-center gap-2">
-            <div className="flex-1 flex items-center gap-1.5 bg-[var(--bg-2)] border hairline rounded-sm px-3 py-2 focus-within:border-[var(--line-2)]">
-              <span className="mono text-[13px] text-[var(--ink-faint)]">od</span>
+            <div className="flex-1 flex items-center gap-1.5 border border-[var(--line-2)] rounded-sm px-3 min-h-[48px] focus-within:border-[var(--ink)]">
+              <span className="mono text-[14px] text-[var(--ink-mute)]">od</span>
               <input
-                type="number" min={firstDataYear} max={lastDataYear}
+                type="number" inputMode="numeric" min={firstDataYear} max={lastDataYear}
                 value={parseInt(p.startDate) || 2000}
                 onChange={e => {
                   const y = Math.max(firstDataYear, Math.min(lastDataYear, +e.target.value || 2000));
                   upd('startDate', `${y}-01-01`);
                 }}
-                className="bg-transparent outline-none w-full mono text-[13px] tnum text-[var(--ink)]"
+                className="bg-transparent outline-none w-full mono text-[16px] tnum text-[var(--ink)] py-2"
               />
             </div>
             <span className="mono text-[13px] text-[var(--ink-faint)]">—</span>
-            <div className="flex-1 flex items-center gap-1.5 bg-[var(--bg-2)] border hairline rounded-sm px-3 py-2 focus-within:border-[var(--line-2)]">
-              <span className="mono text-[13px] text-[var(--ink-faint)]">do</span>
+            <div className="flex-1 flex items-center gap-1.5 border border-[var(--line-2)] rounded-sm px-3 min-h-[48px] focus-within:border-[var(--ink)]">
+              <span className="mono text-[14px] text-[var(--ink-mute)]">do</span>
               <input
-                type="number" min={firstDataYear} max={lastDataYear}
+                type="number" inputMode="numeric" min={firstDataYear} max={lastDataYear}
                 value={p.endDate ? parseInt(p.endDate) : lastDataYear}
                 onChange={e => {
                   const y = Math.max(firstDataYear, Math.min(lastDataYear, +e.target.value || lastDataYear));
                   upd('endDate', y === lastDataYear ? '' : `${y}-12-31`);
                 }}
-                className="bg-transparent outline-none w-full mono text-[13px] tnum text-[var(--ink)]"
+                className="bg-transparent outline-none w-full mono text-[16px] tnum text-[var(--ink)] py-2"
               />
             </div>
           </div>
@@ -182,24 +182,25 @@ function SimulatorControls({ params, setParams, historicalData = [], advanced = 
         <Section step={advanced ? null : "2"} title="Trend i punkt odniesienia" hint="sygnał">
           <div className="space-y-4">
             <div>
-              <div className="text-[13px] text-[var(--ink-dim)] mb-2">Benchmark</div>
-              <div className="seg w-full">
+              <div className="text-[14px] text-[var(--ink-dim)] mb-2">Benchmark</div>
+              <div className="seg w-full [&>button]:min-h-[44px]">
                 <button className={`flex-1 ${p.benchmark === 'MSCI' ? 'on' : ''}`} onClick={() => upd('benchmark', 'MSCI')}>MSCI World</button>
                 <button className={`flex-1 ${p.benchmark === 'SP500' ? 'on' : ''}`} onClick={() => upd('benchmark', 'SP500')}>S&P 500</button>
               </div>
             </div>
 
-            <div className="bg-[var(--bg-2)] border hairline rounded-sm px-3 py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-baseline gap-2 min-w-0">
-                <span className="text-[13px] text-[var(--ink)] shrink-0">Algorytm trendu</span>
-                <span className="text-[13px] text-[var(--ink-faint)] mono truncate">
-                  {p.ensembleMomentum ? 'ensemble · 3M · 6M · 12M' : `prosty · ${p.lookback}M ROC`}
+            <button type="button" onClick={() => upd('ensembleMomentum', !p.ensembleMomentum)} aria-pressed={p.ensembleMomentum}
+                    className="w-full min-h-[48px] border hairline rounded-sm px-3 py-2 flex items-center justify-between gap-3 text-left focus-ring">
+              <span className="min-w-0">
+                <span className="block text-[14px] text-[var(--ink)]">Średnia z 3, 6 i 12 miesięcy</span>
+                <span className="block text-[13px] text-[var(--ink-mute)]">
+                  {p.ensembleMomentum ? 'Włączona: sygnał to średnia z trzech okresów.' : `Wyłączona. Liczy się okno ${p.lookback} mies.`}
                 </span>
-              </div>
-              <Toggle on={p.ensembleMomentum} onChange={v => upd('ensembleMomentum', v)} label="" />
-            </div>
+              </span>
+              <span className={`toggle ${p.ensembleMomentum ? 'on' : ''}`}></span>
+            </button>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
               <Slider label="Okno ROC" value={p.lookback} min={1} max={36} suffix=" mies."
                       onChange={v => upd('lookback', v)} />
               <Slider label="Bufor histerezy" value={p.whipsawBuffer} min={0} max={10} step={0.5} suffix="%"
@@ -216,7 +217,7 @@ function SimulatorControls({ params, setParams, historicalData = [], advanced = 
               <NumInput label="Miesięczne DCA"   value={p.monthlyDCA}     onChange={v => upd('monthlyDCA', v)} />
             </div>}
 
-            <div className="space-y-3 pt-1">
+            <div className="space-y-5 pt-1">
               <Slider label="Dźwignia marginowa" value={p.leverage} min={1} max={3} step={0.1} suffix="×"
                       onChange={v => upd('leverage', v)}
                       hint={p.leverage > 1 ? `Zwiększa ekspozycję ${p.leverage.toFixed(1)}× — ryzyko rośnie proporcjonalnie` : null} />

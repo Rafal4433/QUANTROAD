@@ -6,6 +6,8 @@ function GEMSimulator() {
   const [loadError, setLoadError] = React.useState(false);
   const [tab, setTab] = React.useState('log');
   const [advOpen, setAdvOpen] = React.useState(false);
+  const resultRef = React.useRef(null);
+  const boxRef = React.useRef(null);
 
   // Ładowanie danych historycznych raz
   React.useEffect(() => {
@@ -154,10 +156,10 @@ function GEMSimulator() {
 
   return (
     <section className="k-wrap k-wide">
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] border border-[var(--ink)]">
-        {/* PANEL */}
-        <div className="border-b lg:border-b-0 lg:border-r border-[var(--ink)] min-w-0">
-          <div className="px-5 py-5 border-b hairline">
+      <div ref={boxRef} className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] border border-[var(--ink)]">
+        {/* PANEL: na telefonie pod wynikiem, na komputerze po lewej */}
+        <div className="order-2 lg:order-1 lg:border-r border-[var(--ink)] min-w-0">
+          <div className="px-4 sm:px-5 py-5 border-b hairline">
             <h2 className="k-h3 mb-3">Strategia</h2>
             <div className="grid gap-1.5">
               {Object.entries(window.GEM_PRESETS).map(([id, p]) => (
@@ -174,22 +176,23 @@ function GEMSimulator() {
               </button>
             </div>
           </div>
-          <div className="px-5 py-5 border-b hairline space-y-4">
+          <div className="px-4 sm:px-5 py-5 border-b hairline space-y-5">
             <h2 className="k-h3">Twoje pieniądze</h2>
             <div className="grid grid-cols-2 gap-3">
               <MoneyInput id="sim-cap" label="Na start" value={params.initialCapital} onChange={v => setParams({ ...params, initialCapital: v })}/>
               <MoneyInput id="sim-dca" label="Co miesiąc" value={params.monthlyDCA} onChange={v => setParams({ ...params, monthlyDCA: v })}/>
             </div>
             <label className="block" htmlFor="sim-fee">
-              <span className="flex items-baseline justify-between mb-2 text-[13.5px] text-[var(--ink-dim)]">
+              <span className="flex items-baseline justify-between mb-1 text-[14px] text-[var(--ink-dim)]">
                 Koszt transakcji
-                <span className="mono text-cost">{params.brokerFee.toLocaleString('pl-PL', { minimumFractionDigits: 2 })}%</span>
+                <span className="mono text-[15px] text-cost">{params.brokerFee.toLocaleString('pl-PL', { minimumFractionDigits: 2 })}%</span>
               </span>
               <input id="sim-fee" type="range" min={0} max={1} step={0.05} value={params.brokerFee}
                      onChange={e => setParams({ ...params, brokerFee: +e.target.value })} className="w-full cost" />
+              <span className="flex justify-between mono text-[13px] text-[var(--ink-mute)]"><span>0%</span><span>1%</span></span>
             </label>
             <button type="button" onClick={() => setParams({ ...params, ikeActive: !params.ikeActive })}
-                    className="w-full flex items-center justify-between gap-3 text-left focus-ring" aria-pressed={params.ikeActive}>
+                    className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left focus-ring" aria-pressed={params.ikeActive}>
               <span>
                 <span className="block text-[14px] text-[var(--ink)]">Konto IKE</span>
                 <span className="block text-[13px] text-[var(--ink-mute)]">Bez podatku Belki.</span>
@@ -200,24 +203,24 @@ function GEMSimulator() {
           <details className="k-more" open={advOpen} onToggle={e => setAdvOpen(e.currentTarget.open)}>
             <summary>Ustawienia zaawansowane</summary>
             {advOpen && <SimulatorControls params={params} setParams={setParams} historicalData={historicalData} advanced />}
-            <div className="px-5 py-4">
+            <div className="px-4 sm:px-5 py-4">
               <button type="button" className="k-btn k-btn-ghost" onClick={() => setParams(window.GEM_SIM_START_PARAMS)}>Przywróć domyślne</button>
             </div>
           </details>
         </div>
 
-        {/* WYNIK */}
-        <div className="min-w-0">
+        {/* WYNIK: na telefonie pierwszy, żeby od razu było widać, ile zostaje */}
+        <div className="order-1 lg:order-2 min-w-0 border-b lg:border-b-0 border-[var(--ink)]">
           {chartData ? (
             <>
-              <div className="px-5 py-5 border-b hairline">
-                <p className="text-[19px] sm:text-[21px] leading-[1.45] text-[var(--ink-dim)] max-w-[46ch]">
+              <div ref={resultRef} className="px-4 sm:px-5 py-5 border-b hairline">
+                <p className="text-[18px] sm:text-[21px] leading-[1.45] text-[var(--ink-dim)] max-w-[46ch]">
                   Wpłacając <b className="display-font text-[var(--ink)] whitespace-nowrap">{fmtAmount(chartData.meta.totalCapitalDeployed)}</b> przez {Math.round(chartData.meta.months / 12)} lat,
                   miałbyś dziś <b className="display-font text-[var(--ink)] whitespace-nowrap">{fmtAmount(chartData.costs.gem.net)}</b> na rękę.
                   {' '}{benchLabel} dałby {fmtAmount(chartData.costs.bench.net)}.
                   {' '}Bez kosztów i podatku byłoby o <span className="text-cost font-semibold whitespace-nowrap">{fmtAmount(chartData.lostToCosts)}</span> więcej.
                 </p>
-                <div className="grid grid-cols-3 gap-3 mt-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0 sm:gap-3 mt-4 sm:mt-5">
                   <Kpi label="Rocznie (CAGR)" value={`${fmtPct(chartData.kpis.cagr.gem)}`} bench={`${benchLabel} ${fmtPct(chartData.kpis.cagr.bench)}`}/>
                   <Kpi label="Maks. obsunięcie" value={`${fmtPct(chartData.kpis.maxDd.gem)}`} bench={`${benchLabel} ${fmtPct(chartData.kpis.maxDd.bench)}`}/>
                   <Kpi label="Sharpe" value={fmtNum(chartData.kpis.sharpe.gem, 2)} bench={`${benchLabel} ${fmtNum(chartData.kpis.sharpe.bench, 2)}`}/>
@@ -230,18 +233,18 @@ function GEMSimulator() {
                 <summary>Szczegóły: obsunięcie, dziennik transakcji, koszty, momentum</summary>
                 <EquityCurveChart data={chartData.equity} density="compact" showBench showDrawdown benchLabel={benchLabel}/>
                 <div className="border-t hairline">
-                  <div className="px-5 border-b hairline flex items-center gap-6 overflow-x-auto">
-                    <button className={`tab ${tab === 'log' ? 'on' : ''}`} onClick={() => setTab('log')}>Dziennik transakcji</button>
-                    <button className={`tab ${tab === 'cost' ? 'on' : ''}`} onClick={() => setTab('cost')}>Koszty i podatek</button>
-                    <button className={`tab ${tab === 'momentum' ? 'on' : ''}`} onClick={() => setTab('momentum')}>Momentum teraz</button>
+                  <div className="px-4 sm:px-5 border-b hairline flex items-center gap-5 sm:gap-6 overflow-x-auto" role="tablist">
+                    <button role="tab" aria-selected={tab === 'log'} className={`tab ${tab === 'log' ? 'on' : ''}`} onClick={() => setTab('log')}>Dziennik</button>
+                    <button role="tab" aria-selected={tab === 'cost'} className={`tab ${tab === 'cost' ? 'on' : ''}`} onClick={() => setTab('cost')}>Koszty i podatek</button>
+                    <button role="tab" aria-selected={tab === 'momentum'} className={`tab ${tab === 'momentum' ? 'on' : ''}`} onClick={() => setTab('momentum')}>Momentum</button>
                   </div>
-                  <div className="h-[420px] overflow-auto">
+                  <div className="lg:h-[420px] lg:overflow-auto">
                     {tab === 'log'      && <RebalancingLog log={chartData.log} />}
                     {tab === 'cost'     && <CostBreakdown costs={chartData.costs} benchLabel={benchLabel} ikeActive={params.ikeActive} />}
                     {tab === 'momentum' && <MomentumHeatmap params={params} historicalData={historicalData} />}
                   </div>
                 </div>
-                <div className="px-5 py-4 border-t hairline flex flex-wrap items-center justify-between gap-3 text-[13px] text-[var(--ink-mute)]">
+                <div className="px-4 sm:px-5 py-4 border-t hairline flex flex-wrap items-center justify-between gap-3 text-[13px] text-[var(--ink-mute)]">
                   {dataStatus && <span>Dane rynkowe: {dataStatus.label}, zamknięcie miesiąca. Aktualizacja 3. dnia miesiąca.</span>}
                   <button onClick={exportCSV} className="k-btn k-btn-ghost">Eksport CSV</button>
                 </div>
@@ -255,6 +258,8 @@ function GEMSimulator() {
         </div>
       </div>
       {chartData && <Assumptions params={params} pendingTax={chartData.costs.gem.finalTax} benchLabel={benchLabel}/>}
+      {chartData && <ResultBar resultRef={resultRef} boxRef={boxRef} net={fmtAmount(chartData.costs.gem.net)}
+                               bench={`${benchLabel} ${fmtAmount(chartData.costs.bench.net)}`} lost={fmtAmount(chartData.lostToCosts)}/>}
     </section>
   );
 }
@@ -262,27 +267,69 @@ function GEMSimulator() {
 const fmtNum = (v, d = 1) => v.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = v => fmtNum(v, 1) + '%';
 
+// Na telefonie wiersz: nazwa | GEM | benchmark. Od 640 px kolumna jak dotąd.
 function Kpi({ label, value, bench }) {
   return (
-    <div className="min-w-0">
-      <div className="text-[13px] text-[var(--ink-mute)]">{label}</div>
-      <div className="mono text-[20px] sm:text-[22px] text-[var(--ink)] mt-0.5 tnum">{value}</div>
+    <div className="min-w-0 grid grid-cols-[minmax(0,1fr)_auto] sm:block items-baseline gap-x-3 py-2 sm:py-0 border-t sm:border-t-0 hairline">
+      <div className="text-[14px] sm:text-[13px] text-[var(--ink-mute)]">{label}</div>
+      <div className="mono text-[20px] sm:text-[22px] text-[var(--ink)] sm:mt-0.5 tnum text-right sm:text-left row-span-2 sm:row-span-1">{value}</div>
       <div className="mono text-[13px] text-[var(--blue)] tnum">{bench}</div>
     </div>
   );
 }
 
+// Pole kwoty: podczas pisania same cyfry (kursor nie skacze), po wyjściu z pola odstępy tysięcy.
+// 16 px, żeby iPhone nie powiększał strony przy dotknięciu pola.
 function MoneyInput({ id, label, value, onChange }) {
+  const [draft, setDraft] = React.useState(null);
   return (
     <label className="block min-w-0" htmlFor={id}>
-      <span className="block text-[13.5px] text-[var(--ink-dim)] mb-1.5">{label}</span>
-      <span className="flex items-center gap-1 border border-[var(--line-2)] rounded-sm px-2.5 py-2 focus-within:border-[var(--ink)]">
-        <input id={id} type="text" inputMode="numeric" value={value.toLocaleString('pl-PL')}
-               onChange={e => onChange(+e.target.value.replace(/\D/g, '') || 0)}
-               className="bg-transparent outline-none flex-1 min-w-0 mono text-[14px] tnum text-[var(--ink)]"/>
-        <span className="text-[13px] text-[var(--ink-mute)]">zł</span>
+      <span className="block text-[14px] text-[var(--ink-dim)] mb-1.5">{label}</span>
+      <span className="flex items-center gap-1 border border-[var(--line-2)] rounded-sm px-3 min-h-[48px] focus-within:border-[var(--ink)] bg-[var(--bg)]">
+        <input id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done"
+               value={draft != null ? draft : value.toLocaleString('pl-PL')}
+               onFocus={e => { const el = e.target; el.select(); const f = value.toLocaleString('pl-PL'); setTimeout(() => { if (document.activeElement === el && el.value === f) el.select(); }, 0); }}
+               onChange={e => { const raw = e.target.value.replace(/\D/g, '').slice(0, 9); setDraft(raw); onChange(+raw || 0); }}
+               onBlur={() => setDraft(null)}
+               onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+               className="bg-transparent outline-none flex-1 min-w-0 mono text-[16px] tnum text-[var(--ink)] py-2"/>
+        <span className="text-[14px] text-[var(--ink-mute)]">zł</span>
       </span>
     </label>
+  );
+}
+
+// Pasek z wynikiem na dole ekranu telefonu: widać, jak zmienia się kwota, gdy przewijasz ustawienia.
+function ResultBar({ resultRef, boxRef, net, bench, lost }) {
+  const [show, setShow] = React.useState(false);
+  React.useEffect(() => {
+    if (!resultRef.current || !boxRef.current || !window.IntersectionObserver) return;
+    const st = { result: true, box: false };
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const upd = () => setShow(mq.matches && st.box && !st.result);
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => {
+        if (e.target === resultRef.current) st.result = e.isIntersecting;
+        if (e.target === boxRef.current) st.box = e.isIntersecting;
+      });
+      upd();
+    });
+    io.observe(resultRef.current); io.observe(boxRef.current);
+    mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
+    return () => { io.disconnect(); mq.removeEventListener ? mq.removeEventListener('change', upd) : mq.removeListener(upd); };
+  }, []);
+  return (
+    <div className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ink)] bg-[var(--bg)] transition-[transform,visibility] duration-200 ${show ? 'translate-y-0 visible' : 'translate-y-full invisible'}`}
+         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-hidden={!show}>
+      <button type="button" tabIndex={show ? 0 : -1} className="k-wrap block w-full text-left py-2.5 focus-ring"
+              onClick={() => resultRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-[14px] text-[var(--ink-dim)]">Na rękę <b className="display-font text-[18px] text-[var(--ink)] whitespace-nowrap">{net}</b></span>
+          <span className="text-[14px] font-semibold text-[var(--ink)] underline underline-offset-4">Wykres</span>
+        </span>
+        <span className="block text-[13px] mt-0.5"><span className="text-[var(--blue)] whitespace-nowrap">{bench}</span><span className="text-[var(--ink-mute)]"> · koszty i podatek </span><span className="text-cost font-semibold whitespace-nowrap">{lost}</span></span>
+      </button>
+    </div>
   );
 }
 
@@ -392,18 +439,19 @@ function MomentumHeatmap({ params, historicalData }) {
   const winnerId = riskRows[winnerIdx]?.id;
 
   return (
-    <div className="p-5 overflow-auto h-full">
-      <div className="grid gap-1" style={{ gridTemplateColumns: '90px repeat(5, 1fr)' }}>
+    <div className="p-4 sm:p-5 h-full">
+      {/* na telefonie bez kolumny 1M, żeby całość mieściła się bez przewijania w bok */}
+      <div className="grid gap-1 grid-cols-[76px_repeat(4,minmax(0,1fr))] sm:grid-cols-[90px_repeat(5,minmax(0,1fr))]">
         {/* header */}
         <div className="mono text-[13px] text-[var(--ink-faint)] pb-2 flex items-end">
           {lastDate ? lastDate.slice(0,7) : ''}
         </div>
-        {PERIODS.map(p => (
-          <div key={p.label} className="mono text-[13px] text-[var(--ink-mute)] text-center pb-2">{p.label}</div>
+        {PERIODS.map((p, pi) => (
+          <div key={p.label} className={`mono text-[13px] text-[var(--ink-mute)] text-center pb-2 ${pi === 0 ? 'hidden sm:block' : ''}`}>{p.label}</div>
         ))}
 
         {/* divider row: ryzykowne */}
-        <div className="col-span-6 mono text-[13px] text-[var(--ink-faint)] py-1 border-t hairline">
+        <div className="col-span-5 sm:col-span-6 mono text-[13px] text-[var(--ink-faint)] py-1 border-t hairline">
           ryzykowne
         </div>
 
@@ -418,7 +466,7 @@ function MomentumHeatmap({ params, historicalData }) {
                 {isWinner && <span className="mono text-[13px] text-[var(--accent)] mt-0.5">▲ sygnał</span>}
               </div>
               {r.vals.map((v, pi) => (
-                <div key={pi} className="rounded-sm py-2 px-2 border hairline flex items-center justify-end" style={{ background: cellBg(v) }}>
+                <div key={pi} className={`rounded-sm py-2 px-1.5 sm:px-2 border hairline items-center justify-end ${pi === 0 ? 'hidden sm:flex' : 'flex'}`} style={{ background: cellBg(v) }}>
                   <span className={`mono text-[13px] tnum ${v === null ? 'text-[var(--ink-faint)]' : v >= 0 ? 'text-[var(--ink)]' : 'text-[var(--bad)]'}`}>
                     {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
                   </span>
@@ -430,7 +478,7 @@ function MomentumHeatmap({ params, historicalData }) {
 
         {/* divider row: bezpieczne */}
         {rows.some(r => !r.isRisk) && (
-          <div className="col-span-6 mono text-[13px] text-[var(--ink-faint)] py-1 border-t hairline mt-1">
+          <div className="col-span-5 sm:col-span-6 mono text-[13px] text-[var(--ink-faint)] py-1 border-t hairline mt-1">
             bezpieczne
           </div>
         )}
@@ -443,7 +491,7 @@ function MomentumHeatmap({ params, historicalData }) {
                 <span className="mono text-[13px] text-[var(--ink-faint)] leading-tight mt-0.5">{meta.sub}</span>
               </div>
               {r.vals.map((v, pi) => (
-                <div key={pi} className="rounded-sm py-2 px-2 border hairline flex items-center justify-end" style={{ background: cellBg(v) }}>
+                <div key={pi} className={`rounded-sm py-2 px-1.5 sm:px-2 border hairline items-center justify-end ${pi === 0 ? 'hidden sm:flex' : 'flex'}`} style={{ background: cellBg(v) }}>
                   <span className={`mono text-[13px] tnum ${v === null ? 'text-[var(--ink-faint)]' : v >= 0 ? 'text-[var(--ink)]' : 'text-[var(--bad)]'}`}>
                     {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
                   </span>
