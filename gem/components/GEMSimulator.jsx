@@ -6,8 +6,6 @@ function GEMSimulator() {
   const [loadError, setLoadError] = React.useState(false);
   const [tab, setTab] = React.useState('log');
   const [advOpen, setAdvOpen] = React.useState(false);
-  const resultRef = React.useRef(null);
-  const boxRef = React.useRef(null);
 
   // Ładowanie danych historycznych raz
   React.useEffect(() => {
@@ -94,7 +92,7 @@ function GEMSimulator() {
     const log = result.rebalLog.map(e => ({
       date:  e.date,
       kind:  ACTION_MAP[e.action] || 'TRZYMAJ',
-      asset: e.asset,
+      asset: e.asset === 'Podatek Belka' ? e.asset : assetPl(e.asset).replace(/ \(.*\)$/, ''),
       roc:   parseFloat(e.roc) || 0,
       tax:   e.tax || 0,
       note:  e.mStats
@@ -113,7 +111,7 @@ function GEMSimulator() {
   // CSV export
   function exportCSV() {
     if (!chartData) return;
-    const rows = [['data', 'akcja', 'aktyw', 'ROC', 'podatek', 'nota']];
+    const rows = [['data', 'akcja', 'aktywo', 'ROC', 'podatek', 'momentum']];
     chartData.log.forEach(r => rows.push([r.date, r.kind, r.asset, r.roc.toFixed(2) + '%', r.tax, r.note]));
     const blob = new Blob([rows.map(r => r.join(';')).join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -154,100 +152,112 @@ function GEMSimulator() {
     ? `${(v / 1_000_000).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mln zł`
     : `${Math.round(v / 1_000).toLocaleString('pl-PL')} tys. zł`;
 
+  // Co model trzyma teraz: ostatni zakup w dzienniku (dane do ostatniego zamknięcia miesiąca).
+  const now = (() => {
+    if (!result || !dataStatus) return null;
+    const buys = result.rebalLog.filter(e => e.action === 'BUY');
+    const last = buys[buys.length - 1];
+    if (!last) return null;
+    const prev = buys[buys.length - 2];
+    const [y, m] = dataStatus.lastDate.split('-').map(Number);
+    const gen = (yy, mm) => new Date(yy, mm - 1, 1).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }).replace(/^\d+\s/, '');
+    const [ly, lm] = last.date.split('-').map(Number);
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+    return {
+      asset: assetPl(last.asset),
+      since: gen(ly, lm) + ' ' + ly,
+      prev: prev ? assetPl(prev.asset).replace(/ \(.*\)$/, '') : null,
+      dataEnd: gen(y, m) + ' ' + y,
+      next: gen(ny, nm) + ' ' + ny,
+    };
+  })();
+
   return (
     <section className="k-wrap k-wide">
-      <div ref={boxRef} className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] border border-[var(--ink)]">
-        {/* PANEL: na telefonie pod wynikiem, na komputerze po lewej */}
-        <div className="order-2 lg:order-1 lg:border-r border-[var(--ink)] min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] border border-[var(--ink)]">
+        {/* ZESTAW: pierwszy */}
+        <div className="lg:col-start-1 lg:row-start-1 lg:border-r border-[var(--ink)] min-w-0">
           <div className="px-4 sm:px-5 py-5 border-b hairline">
-            <h2 className="k-h3 mb-3">Strategia</h2>
-            <div className="grid gap-1.5">
+            <h2 className="k-h3 mb-2">Zestaw</h2>
+            <div className="seg w-full [&>button]:min-h-[44px] [&>button]:flex-1 [&>button]:px-2" role="group" aria-label="Zestaw aktywów">
               {Object.entries(window.GEM_PRESETS).map(([id, p]) => (
-                <button key={id} type="button" onClick={() => applyPreset(id)}
-                        className={`k-preset focus-ring ${preset === id ? 'on' : ''}`} aria-pressed={preset === id}>
-                  <span className="display-font text-[15px] text-[var(--ink)]">{p.label}</span>
-                  <span className="text-[13px] text-[var(--ink-mute)]">{p.desc}</span>
+                <button key={id} type="button" onClick={() => applyPreset(id)} className={preset === id ? 'on' : ''} aria-pressed={preset === id}>
+                  {id === 'classic' ? 'Klasyczny' : p.label}
                 </button>
               ))}
-              <button type="button" onClick={() => applyPreset('own')}
-                      className={`k-preset focus-ring ${preset === 'own' ? 'on' : ''}`} aria-pressed={preset === 'own'}>
-                <span className="display-font text-[15px] text-[var(--ink)]">Własny</span>
-                <span className="text-[13px] text-[var(--ink-mute)]">wybierasz w ustawieniach zaawansowanych</span>
-              </button>
+              <button type="button" onClick={() => applyPreset('own')} className={preset === 'own' ? 'on' : ''} aria-pressed={preset === 'own'}>Własny</button>
             </div>
+            <p className="mt-2 text-[13px] text-[var(--ink-mute)]">
+              {preset === 'own' ? 'Własny wybór aktywów w ustawieniach zaawansowanych.' : window.GEM_PRESETS[preset].desc + '.'}
+            </p>
           </div>
-          <div className="px-4 sm:px-5 py-5 border-b hairline space-y-5">
-            <h2 className="k-h3">Twoje pieniądze</h2>
-            <div className="grid grid-cols-2 gap-3">
-              <MoneyInput id="sim-cap" label="Na start" value={params.initialCapital} onChange={v => setParams({ ...params, initialCapital: v })}/>
-              <MoneyInput id="sim-dca" label="Co miesiąc" value={params.monthlyDCA} onChange={v => setParams({ ...params, monthlyDCA: v })}/>
-            </div>
-            <label className="block" htmlFor="sim-fee">
-              <span className="flex items-baseline justify-between mb-1 text-[14px] text-[var(--ink-dim)]">
-                Koszt transakcji
-                <span className="mono text-[15px] text-cost">{params.brokerFee.toLocaleString('pl-PL', { minimumFractionDigits: 2 })}%</span>
-              </span>
-              <input id="sim-fee" type="range" min={0} max={1} step={0.05} value={params.brokerFee}
-                     onChange={e => setParams({ ...params, brokerFee: +e.target.value })} className="w-full cost" />
-              <span className="flex justify-between mono text-[13px] text-[var(--ink-mute)]"><span>0%</span><span>1%</span></span>
-            </label>
-            <button type="button" onClick={() => setParams({ ...params, ikeActive: !params.ikeActive })}
-                    className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left focus-ring" aria-pressed={params.ikeActive}>
-              <span>
-                <span className="block text-[14px] text-[var(--ink)]">Konto IKE</span>
-                <span className="block text-[13px] text-[var(--ink-mute)]">Bez podatku Belki.</span>
-              </span>
-              <span className={`toggle ${params.ikeActive ? 'on' : ''}`}></span>
-            </button>
-          </div>
-          <details className="k-more" open={advOpen} onToggle={e => setAdvOpen(e.currentTarget.open)}>
-            <summary>Ustawienia zaawansowane</summary>
-            {advOpen && <SimulatorControls params={params} setParams={setParams} historicalData={historicalData} advanced />}
-            <div className="px-4 sm:px-5 py-4">
-              <button type="button" className="k-btn k-btn-ghost" onClick={() => setParams(window.GEM_SIM_START_PARAMS)}>Przywróć domyślne</button>
-            </div>
-          </details>
         </div>
 
-        {/* WYNIK: na telefonie pierwszy, żeby od razu było widać, ile zostaje */}
-        <div className="order-1 lg:order-2 min-w-0 border-b lg:border-b-0 border-[var(--ink)]">
+        {/* TERAZ: do kiedy są dane i co model trzyma po ostatnim zamknięciu */}
+        {now && (
+          <div className="lg:col-start-2 lg:row-start-1 min-w-0 px-4 sm:px-5 py-4 border-b hairline">
+            <div className="text-[14px] text-[var(--ink-mute)]">Dane do końca {now.dataEnd}. Model trzyma:</div>
+            <div className="display-font text-[24px] sm:text-[26px] leading-tight mt-0.5">{now.asset}</div>
+            <div className="text-[13px] text-[var(--ink-mute)] mt-1">Od {now.since}. Następna decyzja po zamknięciu {now.next}. Wynik modelu, nie rekomendacja.</div>
+          </div>
+        )}
+
+        {/* PIENIĄDZE: na górze także na telefonie */}
+        <div className="lg:col-start-1 lg:row-start-2 lg:border-r border-[var(--ink)] min-w-0 px-4 sm:px-5 py-5 border-b hairline space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <MoneyInput id="sim-cap" label="Na start" value={params.initialCapital} onChange={v => setParams({ ...params, initialCapital: v })}/>
+            <MoneyInput id="sim-dca" label="Co miesiąc" value={params.monthlyDCA} onChange={v => setParams({ ...params, monthlyDCA: v })}/>
+          </div>
+          <label className="block" htmlFor="sim-fee">
+            <span className="flex items-baseline justify-between text-[14px] text-[var(--ink-dim)]">
+              Koszt transakcji
+              <span className="mono text-[15px] text-cost">{params.brokerFee.toLocaleString('pl-PL', { minimumFractionDigits: 2 })}%</span>
+            </span>
+            <input id="sim-fee" type="range" min={0} max={1} step={0.05} value={params.brokerFee}
+                   onChange={e => setParams({ ...params, brokerFee: +e.target.value })} className="w-full cost" />
+          </label>
+          <button type="button" onClick={() => setParams({ ...params, ikeActive: !params.ikeActive })}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left focus-ring" aria-pressed={params.ikeActive}>
+            <span className="text-[14px] text-[var(--ink)]">Konto IKE <span className="text-[var(--ink-mute)]">(bez podatku Belki)</span></span>
+            <span className={`toggle ${params.ikeActive ? 'on' : ''}`}></span>
+          </button>
+        </div>
+
+        {/* WYNIK */}
+        <div className="lg:col-start-2 lg:row-start-2 lg:row-span-2 min-w-0 border-b lg:border-b-0 border-[var(--ink)]">
           {chartData ? (
             <>
-              <div ref={resultRef} className="px-4 sm:px-5 py-5 border-b hairline">
+              <div className="px-4 sm:px-5 py-5 border-b hairline">
                 <p className="text-[18px] sm:text-[21px] leading-[1.45] text-[var(--ink-dim)] max-w-[46ch]">
                   Wpłacając <b className="display-font text-[var(--ink)] whitespace-nowrap">{fmtAmount(chartData.meta.totalCapitalDeployed)}</b> przez {Math.round(chartData.meta.months / 12)} lat,
                   miałbyś dziś <b className="display-font text-[var(--ink)] whitespace-nowrap">{fmtAmount(chartData.costs.gem.net)}</b> na rękę.
                   {' '}{benchLabel} dałby {fmtAmount(chartData.costs.bench.net)}.
                   {' '}Bez kosztów i podatku byłoby o <span className="text-cost font-semibold whitespace-nowrap">{fmtAmount(chartData.lostToCosts)}</span> więcej.
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0 sm:gap-3 mt-4 sm:mt-5">
-                  <Kpi label="Rocznie (CAGR)" value={`${fmtPct(chartData.kpis.cagr.gem)}`} bench={`${benchLabel} ${fmtPct(chartData.kpis.cagr.bench)}`}/>
-                  <Kpi label="Maks. obsunięcie" value={`${fmtPct(chartData.kpis.maxDd.gem)}`} bench={`${benchLabel} ${fmtPct(chartData.kpis.maxDd.bench)}`}/>
-                  <Kpi label="Sharpe" value={fmtNum(chartData.kpis.sharpe.gem, 2)} bench={`${benchLabel} ${fmtNum(chartData.kpis.sharpe.bench, 2)}`}/>
+                <div className="mt-4 sm:mt-5">
+                  <div className="sm:hidden grid grid-cols-[minmax(0,1fr)_5rem_5rem] gap-x-2 pb-1 text-[13px] mono">
+                    <span></span><span className="text-right text-[var(--ink)]">GEM</span><span className="text-right text-[var(--blue)]">{benchLabel}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 sm:gap-3">
+                    <Kpi label="Rocznie (CAGR)" value={fmtPct(chartData.kpis.cagr.gem)} bench={fmtPct(chartData.kpis.cagr.bench)} benchLabel={benchLabel}/>
+                    <Kpi label="Maks. obsunięcie" value={fmtPct(chartData.kpis.maxDd.gem)} bench={fmtPct(chartData.kpis.maxDd.bench)} benchLabel={benchLabel}/>
+                    <Kpi label="Sharpe" value={fmtNum(chartData.kpis.sharpe.gem, 2)} bench={fmtNum(chartData.kpis.sharpe.bench, 2)} benchLabel={benchLabel}/>
+                  </div>
                 </div>
               </div>
 
               <EquityCurveChart data={chartData.equity} density="comfortable" showBench showDrawdown={false} benchLabel={benchLabel}/>
 
               <details className="k-more border-t hairline">
-                <summary>Szczegóły: obsunięcie, dziennik transakcji, koszty, momentum</summary>
-                <EquityCurveChart data={chartData.equity} density="compact" showBench showDrawdown benchLabel={benchLabel}/>
-                <div className="border-t hairline">
-                  <div className="px-4 sm:px-5 border-b hairline flex items-center gap-5 sm:gap-6 overflow-x-auto" role="tablist">
-                    <button role="tab" aria-selected={tab === 'log'} className={`tab ${tab === 'log' ? 'on' : ''}`} onClick={() => setTab('log')}>Dziennik</button>
-                    <button role="tab" aria-selected={tab === 'cost'} className={`tab ${tab === 'cost' ? 'on' : ''}`} onClick={() => setTab('cost')}>Koszty i podatek</button>
-                    <button role="tab" aria-selected={tab === 'momentum'} className={`tab ${tab === 'momentum' ? 'on' : ''}`} onClick={() => setTab('momentum')}>Momentum</button>
-                  </div>
-                  <div className="lg:h-[420px] lg:overflow-auto">
-                    {tab === 'log'      && <RebalancingLog log={chartData.log} />}
-                    {tab === 'cost'     && <CostBreakdown costs={chartData.costs} benchLabel={benchLabel} ikeActive={params.ikeActive} />}
-                    {tab === 'momentum' && <MomentumHeatmap params={params} historicalData={historicalData} />}
-                  </div>
+                <summary>Transakcje, koszty, momentum</summary>
+                <div className="px-4 sm:px-5 border-b hairline flex items-center gap-5 sm:gap-6 overflow-x-auto" role="tablist">
+                  <button role="tab" aria-selected={tab === 'log'} className={`tab ${tab === 'log' ? 'on' : ''}`} onClick={() => setTab('log')}>Transakcje</button>
+                  <button role="tab" aria-selected={tab === 'cost'} className={`tab ${tab === 'cost' ? 'on' : ''}`} onClick={() => setTab('cost')}>Koszty i podatek</button>
+                  <button role="tab" aria-selected={tab === 'momentum'} className={`tab ${tab === 'momentum' ? 'on' : ''}`} onClick={() => setTab('momentum')}>Momentum</button>
                 </div>
-                <div className="px-4 sm:px-5 py-4 border-t hairline flex flex-wrap items-center justify-between gap-3 text-[13px] text-[var(--ink-mute)]">
-                  {dataStatus && <span>Dane rynkowe: {dataStatus.label}, zamknięcie miesiąca. Aktualizacja 3. dnia miesiąca.</span>}
-                  <button onClick={exportCSV} className="k-btn k-btn-ghost">Eksport CSV</button>
-                </div>
+                {tab === 'log'      && <RebalancingLog log={chartData.log} onExport={exportCSV} />}
+                {tab === 'cost'     && <CostBreakdown costs={chartData.costs} benchLabel={benchLabel} ikeActive={params.ikeActive} />}
+                {tab === 'momentum' && <MomentumHeatmap params={params} historicalData={historicalData} />}
               </details>
             </>
           ) : (
@@ -256,24 +266,41 @@ function GEMSimulator() {
             </div>
           )}
         </div>
+
+        {/* USTAWIENIA ZAAWANSOWANE: na telefonie na końcu, na komputerze w lewej kolumnie */}
+        <div className="lg:col-start-1 lg:row-start-3 lg:border-r border-[var(--ink)] min-w-0">
+          <details className="k-more lg:border-b-0" open={advOpen} onToggle={e => setAdvOpen(e.currentTarget.open)}>
+            <summary>Ustawienia zaawansowane</summary>
+            {advOpen && <SimulatorControls params={params} setParams={setParams} historicalData={historicalData} advanced />}
+            <div className="px-4 sm:px-5 py-4">
+              <button type="button" className="k-btn k-btn-ghost" onClick={() => setParams(window.GEM_SIM_START_PARAMS)}>Przywróć domyślne</button>
+            </div>
+          </details>
+        </div>
       </div>
       {chartData && <Assumptions params={params} pendingTax={chartData.costs.gem.finalTax} benchLabel={benchLabel}/>}
-      {chartData && <ResultBar resultRef={resultRef} boxRef={boxRef} net={fmtAmount(chartData.costs.gem.net)}
-                               bench={`${benchLabel} ${fmtAmount(chartData.costs.bench.net)}`} lost={fmtAmount(chartData.lostToCosts)}/>}
     </section>
   );
 }
 
+const ASSET_PL = {
+  'Nasdaq': 'Nasdaq 100 (QQQ)', 'Cash': 'Gotówka', 'Gold': 'Złoto (GLD)', 'Emerging Mkt': 'Rynki wschodzące (VEIEX)',
+  'USA Eq': 'Akcje USA (VTSMX)', 'Ex-US Eq': 'Akcje poza USA (VGTSX)', 'Poland (EPOL)': 'Polska (EPOL)',
+  'Berkshire Hathaway': 'Berkshire (BRK.B)', 'Bitcoin': 'Bitcoin', 'Bonds (Agg)': 'Obligacje (VBMFX)',
+  'TLT (Long Bond)': 'Obligacje 20+ lat (TLT)', 'SHY (Short Bond)': 'Obligacje 1–3 lata (SHY)',
+};
+const assetPl = a => ASSET_PL[a] || a;
+
 const fmtNum = (v, d = 1) => v.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = v => fmtNum(v, 1) + '%';
 
-// Na telefonie wiersz: nazwa | GEM | benchmark. Od 640 px kolumna jak dotąd.
-function Kpi({ label, value, bench }) {
+// Na telefonie jeden wiersz: nazwa | GEM | benchmark (nagłówek kolumn nad wierszami). Od 640 px kolumna.
+function Kpi({ label, value, bench, benchLabel }) {
   return (
-    <div className="min-w-0 grid grid-cols-[minmax(0,1fr)_auto] sm:block items-baseline gap-x-3 py-2 sm:py-0 border-t sm:border-t-0 hairline">
+    <div className="min-w-0 grid grid-cols-[minmax(0,1fr)_5rem_5rem] sm:block items-baseline gap-x-2 py-2 sm:py-0 border-t sm:border-t-0 hairline">
       <div className="text-[14px] sm:text-[13px] text-[var(--ink-mute)]">{label}</div>
-      <div className="mono text-[20px] sm:text-[22px] text-[var(--ink)] sm:mt-0.5 tnum text-right sm:text-left row-span-2 sm:row-span-1">{value}</div>
-      <div className="mono text-[13px] text-[var(--blue)] tnum">{bench}</div>
+      <div className="mono text-[17px] sm:text-[22px] text-[var(--ink)] sm:mt-0.5 tnum text-right sm:text-left">{value}</div>
+      <div className="mono text-[14px] sm:text-[13px] text-[var(--blue)] tnum text-right sm:text-left"><span className="hidden sm:inline">{benchLabel} </span>{bench}</div>
     </div>
   );
 }
@@ -299,40 +326,6 @@ function MoneyInput({ id, label, value, onChange }) {
   );
 }
 
-// Pasek z wynikiem na dole ekranu telefonu: widać, jak zmienia się kwota, gdy przewijasz ustawienia.
-function ResultBar({ resultRef, boxRef, net, bench, lost }) {
-  const [show, setShow] = React.useState(false);
-  React.useEffect(() => {
-    if (!resultRef.current || !boxRef.current || !window.IntersectionObserver) return;
-    const st = { result: true, box: false };
-    const mq = window.matchMedia('(max-width: 1023px)');
-    const upd = () => setShow(mq.matches && st.box && !st.result);
-    const io = new IntersectionObserver(es => {
-      es.forEach(e => {
-        if (e.target === resultRef.current) st.result = e.isIntersecting;
-        if (e.target === boxRef.current) st.box = e.isIntersecting;
-      });
-      upd();
-    });
-    io.observe(resultRef.current); io.observe(boxRef.current);
-    mq.addEventListener ? mq.addEventListener('change', upd) : mq.addListener(upd);
-    return () => { io.disconnect(); mq.removeEventListener ? mq.removeEventListener('change', upd) : mq.removeListener(upd); };
-  }, []);
-  return (
-    <div className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ink)] bg-[var(--bg)] transition-[transform,visibility] duration-200 ${show ? 'translate-y-0 visible' : 'translate-y-full invisible'}`}
-         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-hidden={!show}>
-      <button type="button" tabIndex={show ? 0 : -1} className="k-wrap block w-full text-left py-2.5 focus-ring"
-              onClick={() => resultRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="text-[14px] text-[var(--ink-dim)]">Na rękę <b className="display-font text-[18px] text-[var(--ink)] whitespace-nowrap">{net}</b></span>
-          <span className="text-[14px] font-semibold text-[var(--ink)] underline underline-offset-4">Wykres</span>
-        </span>
-        <span className="block text-[13px] mt-0.5"><span className="text-[var(--blue)] whitespace-nowrap">{bench}</span><span className="text-[var(--ink-mute)]"> · koszty i podatek </span><span className="text-cost font-semibold whitespace-nowrap">{lost}</span></span>
-      </button>
-    </div>
-  );
-}
-
 function Assumptions({ params, pendingTax, benchLabel }) {
   const items = [
     `Koszty: prowizja ${params.brokerFee}% i spread walutowy ${params.fxSpread}% od każdej transakcji. Symulator startuje z prowizją 0,2%. Wyniki na innych stronach liczone są bez prowizji.`,
@@ -345,12 +338,12 @@ function Assumptions({ params, pendingTax, benchLabel }) {
   }
 
   return (
-    <div className="pt-6">
-      <h3 className="k-h3 mb-2">Założenia tego wyniku</h3>
-      <ul className="space-y-1.5 text-[14px] text-[var(--ink-dim)] leading-relaxed max-w-[80ch] list-disc pl-5">
+    <details className="k-more border border-t-0 border-[var(--ink)]">
+      <summary>Założenia i ograniczenia</summary>
+      <ul className="px-4 sm:px-5 py-4 space-y-1.5 text-[14px] text-[var(--ink-dim)] leading-relaxed max-w-[80ch] list-disc pl-9 sm:pl-10">
         {items.map(item => <li key={item}>{item}</li>)}
       </ul>
-    </div>
+    </details>
   );
 }
 

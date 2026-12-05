@@ -121,8 +121,3 @@ details.k-more[open] > summary{ border-bottom: 1px solid var(--line); }
 .k-preset:hover{ border-color: var(--ink); }
 .k-preset.on{ border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
 @media (prefers-reduced-motion: reduce){ *{ transition: none !important; animation: none !important; } }
-
-/* Kroki GEM: na telefonie zwinięte pod nagłówkiem, od 1024 px zawsze widoczne. */
-details.k-steps > summary{ cursor: pointer; font-weight: 600; font-size: 15px; padding: 12px 0; min-height: 44px; list-style-position: inside; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-details.k-steps[open] > summary{ margin-bottom: 12px; }
-@media (min-width: 1024px){ details.k-steps > summary{ display: none; } }
